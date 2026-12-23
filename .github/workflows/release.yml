@@ -25,11 +25,14 @@ jobs:
     steps:
       - name: Resolve tag
         id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          elif [ "${{ github.event_name }}" = "release" ]; then
-            TAG="${{ github.event.release.tag_name }}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            TAG="$RELEASE_TAG"
           else
             TAG="${GITHUB_REF_NAME}"
           fi
@@ -51,7 +54,9 @@ jobs:
           for f in $(find server -name '*.php'); do php -l "$f"; done
 
       - name: Build zips
-        run: bash scripts/build-release.sh "${{ steps.tag.outputs.tag }}"
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: bash scripts/build-release.sh "$TAG"
 
       - name: Upload to release
         uses: softprops/action-gh-release@v2
@@ -61,6 +66,6 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            dist/infinitewp-mcp-client-${{ steps.tag.outputs.tag }}.zip
-            dist/infinitewp-mcp-server-${{ steps.tag.outputs.tag }}.zip
+            dist/infinitewp-mcp-client-*.zip
+            dist/infinitewp-mcp-server-*.zip
             dist/SHA256SUMS.txt
