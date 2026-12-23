@@ -40,7 +40,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.tag.outputs.tag }}
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
 
       - uses: actions/setup-node@v4
         with:
