@@ -58,12 +58,29 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: bash scripts/build-release.sh "$TAG"
 
+      # Only generate notes for a new release. On an existing one the upload
+      # action would append them again and duplicate the changelog.
+      - name: Check for existing release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if OUT="$(gh release view "$TAG" --json id 2>&1)"; then
+            echo "generate_notes=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$OUT" == *"release not found"* ]]; then
+            echo "generate_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$OUT" >&2
+            exit 1
+          fi
+
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: ${{ steps.tag.outputs.tag }}
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.release.outputs.generate_notes }}
           fail_on_unmatched_files: true
           files: |
             dist/infinitewp-mcp-client-*.zip
